@@ -490,6 +490,17 @@ class TeamsApiClient
             }
         }
 
+        /**
+         * Read state and last message of each chat, for the background check of new messages.
+         * One request: [getUserDetails] also looks up names, which a check every 15 minutes cannot afford.
+         */
+        suspend fun getChatActivity(): List<ChatActivity> {
+            if (isDemoMode) return emptyList()
+            discoverRegion()
+            val body = authenticatedGet("${regionConfig.csaBase()}/users/me", SCOPE_CHATSVCAGG)
+            return withContext(Dispatchers.Default) { parseChatActivity(body) }
+        }
+
         fun invalidateCache() {
             cachedUserDetails = null
             cacheTimestamp = 0L

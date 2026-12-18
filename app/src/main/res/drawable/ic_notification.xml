@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="72"
+    android:viewportHeight="72">
+    <!-- The figures of the launcher icon, moved so that they fill the small status bar icon -->
+    <group android:translateX="-18" android:translateY="-21.75">
+        <group>
+            <clip-path android:pathData="M0,0H108V108H0Z M34.25,84a19.75,19.75 0,1 0,39.5 0a19.75,19.75 0,1 0,-39.5 0Z" />
+            <path
+                android:fillColor="#FFFFFF"
+                android:pathData="M27.5,40a8.5,8.5 0,1 0,17 0a8.5,8.5 0,1 0,-17 0Z M21,73A15,15 0,0 1,51 73Z M63.5,40a8.5,8.5 0,1 0,17 0a8.5,8.5 0,1 0,-17 0Z M57,73A15,15 0,0 1,87 73Z" />
+        </group>
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M43.5,51.5a10.5,10.5 0,1 0,21 0a10.5,10.5 0,1 0,-21 0Z M36.5,84A17.5,17.5 0,0 1,71.5 84Z" />
+    </group>
+</vector>

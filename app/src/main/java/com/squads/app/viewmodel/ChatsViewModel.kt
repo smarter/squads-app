@@ -12,6 +12,7 @@ import com.squads.app.data.PresenceAvailability
 import com.squads.app.data.TeamsApiClient
 import com.squads.app.data.TrouterClient
 import com.squads.app.data.escapeForTeamsHtml
+import com.squads.app.data.notifications.ChatNotifications
 import com.squads.app.data.repository.ChatRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
@@ -42,6 +43,7 @@ class ChatsViewModel
         private val trouterClient: TrouterClient,
         private val authManager: AuthManager,
         private val emojiManager: EmojiManager,
+        private val notifications: ChatNotifications,
     ) : ViewModel() {
         private val _chats = MutableStateFlow<List<ChatConversation>>(emptyList())
 
@@ -232,7 +234,8 @@ class ChatsViewModel
             viewModelScope.launch {
                 trouterClient.events.collect { event ->
                     when (event) {
-                        is TrouterClient.Event.NewMessage -> onTrouterMessage(event)
+                        is TrouterClient.Event.NewMessage -> onTrouterMessage(event.chatId)
+                        is TrouterClient.Event.MessageUpdated -> onTrouterMessage(event.chatId)
                         is TrouterClient.Event.PresenceChanged -> onPresenceChanged(event)
                         is TrouterClient.Event.ReadHorizonUpdate -> refreshChatsDebounced()
                         is TrouterClient.Event.Connected -> onTrouterConnected()
@@ -290,11 +293,11 @@ class ChatsViewModel
                 }
         }
 
-        private fun onTrouterMessage(event: TrouterClient.Event.NewMessage) {
+        // A new message, or a change to one: both show in the chat list and in the open chat.
+        private fun onTrouterMessage(chatId: String) {
             refreshChatsDebounced()
             // Debounce message refresh for the selected chat
-            if (event.chatId == _selectedChat.value?.id) {
-                val chatId = event.chatId
+            if (chatId == _selectedChat.value?.id) {
                 messageRefreshJob?.cancel()
                 messageRefreshJob =
                     viewModelScope.launch {
@@ -636,6 +639,11 @@ class ChatsViewModel
         fun resumeMessagePolling(chatId: String) {
             if (_selectedChat.value?.id == chatId && messagePollingJob?.isActive != true) startMessagePolling(chatId)
         }
+
+        /** The page of [chatId] is on screen: its messages need no notification. */
+        fun onChatShown(chatId: String) = notifications.onChatShown(chatId)
+
+        fun onChatHidden(chatId: String) = notifications.onChatHidden(chatId)
 
         fun sendMessage(
             chatId: String,

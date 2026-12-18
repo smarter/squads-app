@@ -35,6 +35,7 @@ Squads talks directly to Microsoft Graph and the Teams services. You sign in wit
 ## Features
 
 - **Chats** — real-time conversations via Trouter push notifications, inline images, reactions, swipe-to-reply with blockquotes, profile photos, cards posted by apps, and the full history as you scroll up
+- **Notifications** — optional Android notifications for new chat messages, grouped by chat: at once while the app is open, and from a check about every 15 minutes otherwise
 - **Mail** — folder navigation, importance badges, attachment indicators, read/unread state, and rich HTML detail view with dark mode
 - **Calendar** — today/week toggle with color-coded response status, event details, attendees, and online meeting links, plus an optional sync of your meetings to the Android calendar so other calendar apps, widgets and watches can show them
 - **Teams** — browse teams, channels, and threaded messages with subjects, expandable replies, reactions, and search inside a channel
@@ -106,7 +107,7 @@ just ship 0.9.0   # bump version, tag, and push
 | Networking | OkHttp 5 |
 | Images | Coil 3 |
 | Persistence | Room |
-| Background work | WorkManager (calendar sync) |
+| Background work | WorkManager (calendar sync, new message check) |
 | DI | Hilt |
 | Auth | Microsoft OAuth device code flow |
 | API | Microsoft Graph, Teams Chat Service, Teams search service, Trouter |
@@ -127,6 +128,7 @@ app/src/main/java/com/squads/app/
 ├── data/           # API clients (TeamsApiClient, MailApi, CalendarApi), models,
 │   │                 HTML and app card parsers, chat history, message search
 │   ├── calendar/   # Sync of meetings to the Android calendar
+│   ├── notifications/ # Notifications for new chat messages
 │   ├── db/         # Room database, entities, DAOs, mappers
 │   └── repository/ # ChatRepository, MailRepository
 ├── di/             # Hilt dependency injection
@@ -144,7 +146,7 @@ app/src/main/java/com/squads/app/
 └── viewmodel/      # ViewModels for each feature
 
 .maestro/             # Maestro UI test flows (demo login, navigation, etc.)
-app/src/test/         # JUnit 6 unit tests (parsers, search, paging, calendar sync, navigation)
+app/src/test/         # JUnit 6 unit tests (parsers, search, paging, calendar sync, notifications, navigation)
 ```
 
 ## Disclaimer

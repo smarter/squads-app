@@ -105,8 +105,13 @@ private val topLevelRoutes: Set<NavKey> = setOf(ChatsList, MailList, CalendarRou
 private const val CHATS_CONTENT_KEY = "chats"
 private const val MAIL_CONTENT_KEY = "mail"
 
+/** [chatToOpen] is the chat of a notification the user tapped. [onChatOpened] is called once it is handled. */
 @Composable
-fun SquadsApp(authViewModel: AuthViewModel = hiltViewModel()) {
+fun SquadsApp(
+    authViewModel: AuthViewModel = hiltViewModel(),
+    chatToOpen: String? = null,
+    onChatOpened: () -> Unit = {},
+) {
     val isAuthenticated by authViewModel.isAuthenticated.collectAsState()
     val deviceCodeState by authViewModel.deviceCodeState.collectAsState()
     val isLoggingOut by authViewModel.isLoggingOut.collectAsState()
@@ -114,6 +119,8 @@ fun SquadsApp(authViewModel: AuthViewModel = hiltViewModel()) {
     if (isLoggingOut) {
         LoadingScreen()
     } else if (!isAuthenticated) {
+        // The session of that notification is gone: do not open its chat after the next sign-in.
+        LaunchedEffect(chatToOpen) { if (chatToOpen != null) onChatOpened() }
         LoginScreen(
             deviceCodeState = deviceCodeState,
             onRequestCode = { authViewModel.requestCode() },
@@ -122,12 +129,16 @@ fun SquadsApp(authViewModel: AuthViewModel = hiltViewModel()) {
             onReset = { authViewModel.resetState() },
         )
     } else {
-        MainApp(authViewModel = authViewModel)
+        MainApp(authViewModel = authViewModel, chatToOpen = chatToOpen, onChatOpened = onChatOpened)
     }
 }
 
 @Composable
-private fun MainApp(authViewModel: AuthViewModel) {
+private fun MainApp(
+    authViewModel: AuthViewModel,
+    chatToOpen: String?,
+    onChatOpened: () -> Unit,
+) {
     val navigationState =
         rememberNavigationState(
             startRoute = ChatsList,
@@ -138,6 +149,13 @@ private fun MainApp(authViewModel: AuthViewModel) {
     val hazeState = remember { HazeState() }
     val isOnline by authViewModel.isOnline.collectAsState()
     val tabReselects = remember { MutableSharedFlow<NavKey>(extraBufferCapacity = 1) }
+
+    LaunchedEffect(chatToOpen) {
+        if (chatToOpen != null) {
+            navigator.openInTab(ChatsList, ChatDetail(chatId = chatToOpen))
+            onChatOpened()
+        }
+    }
 
     val showBottomBar by remember {
         derivedStateOf {
@@ -225,7 +243,9 @@ private fun MainApp(authViewModel: AuthViewModel) {
                                     chatsViewModel.openChat(route.chatId)
                                     target?.let { chatsViewModel.findMessage(route.chatId, it) }
                                     chatsViewModel.resumeMessagePolling(route.chatId)
+                                    chatsViewModel.onChatShown(route.chatId)
                                     onDispose {
+                                        chatsViewModel.onChatHidden(route.chatId)
                                         chatsViewModel.stopMessagePolling(route.chatId)
                                         target?.let { chatsViewModel.stopFindingMessage(route.chatId, it) }
                                     }

@@ -28,6 +28,17 @@ class NavigatorTest {
     }
 
     @Test
+    fun `openInTab opens a chat from a notification over the chat list`() {
+        stacks.getValue(ChatsList).add(Profile)
+        navigator.openInTab(ChatsList, ChatDetail("c1"))
+        assertEquals(ChatsList, state.topLevelRoute)
+        assertEquals(listOf(ChatsList, ChatDetail("c1")), stacks.getValue(ChatsList).toList())
+        navigator.goBack()
+        assertEquals(ChatsList, state.topLevelRoute)
+        assertEquals(listOf<NavKey>(ChatsList), stacks.getValue(ChatsList).toList())
+    }
+
+    @Test
     fun `back from a page opened from search returns to search`() {
         navigator.openFromSearch(MailList, MailDetail("m1", fromSearch = true))
         navigator.goBack()

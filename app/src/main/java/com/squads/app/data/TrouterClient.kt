@@ -52,6 +52,12 @@ class TrouterClient
                 val senderName: String,
             ) : Event()
 
+            /** A message that already exists changed: an edit, a reaction, a deletion. */
+            data class MessageUpdated(
+                val chatId: String,
+                val messageId: String,
+            ) : Event()
+
             data class Typing(
                 val chatId: String,
                 val senderName: String,
@@ -408,13 +414,7 @@ class TrouterClient
                         )
                     }
                     resourceType == "MessageUpdate" -> {
-                        _events.tryEmit(
-                            Event.NewMessage(
-                                chatId = chatId,
-                                messageId = resource.optString("id", ""),
-                                senderName = "",
-                            ),
-                        )
+                        _events.tryEmit(Event.MessageUpdated(chatId, resource.optString("id", "")))
                     }
                     else -> Log.d(TAG, "Unhandled notification: resourceType=$resourceType body=${body.toString().take(500)}")
                 }

@@ -24,6 +24,9 @@ class ChatRepository
     ) {
         fun observeChats(): Flow<List<ChatConversation>> = chatDao.observeChats().map { entities -> entities.map { it.toDomain() } }
 
+        /** The chat as the list last saved it, or null when the list does not have it. */
+        suspend fun chat(chatId: String): ChatConversation? = chatDao.getChat(chatId)?.toDomain()
+
         suspend fun refreshChats(): List<ChatConversation> {
             val (chats, _) = api.getUserDetails()
             chatDao.replaceChats(chats.map { it.toEntity() })

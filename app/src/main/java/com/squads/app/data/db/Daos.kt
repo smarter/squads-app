@@ -13,6 +13,9 @@ interface ChatDao {
     @Query("SELECT * FROM chats ORDER BY id = '$NOTES_CHAT_ID' DESC, lastMessageTimeEpoch DESC")
     fun observeChats(): Flow<List<ChatConversationEntity>>
 
+    @Query("SELECT * FROM chats WHERE id = :chatId")
+    suspend fun getChat(chatId: String): ChatConversationEntity?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertChats(chats: List<ChatConversationEntity>)
 

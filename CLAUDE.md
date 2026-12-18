@@ -36,6 +36,8 @@ MVVM with Jetpack Compose. Single-activity app (`MainActivity`) → `SquadsApp()
 
 **Real-time**: `TrouterClient` maintains a WebSocket to Teams' Trouter service for instant message notifications and presence updates. Falls back to polling (15-60s for chat list, 10-30s for active chat, 5min for presence). `NetworkMonitor` provides reactive connectivity state.
 
+**Notifications**: optional, off by default (`data/notifications/`). `ChatNotifications` is an app-wide singleton started by `SquadsApplication`. It hears about new messages from two sources: Trouter `NewMessage` events while the app runs, and `MessageCheckWorker`, a WorkManager job that reads the chat list every 15 minutes. Both end in `checkChat`, which loads the chat's last messages and notifies the ones after the position saved for that chat in `NotificationSettings`. `MessageNotifier` shows one `MessagingStyle` notification per chat (tag = chat id); tapping it opens the chat through `MainActivity.EXTRA_OPEN_CHAT_ID` and `Navigator.openInTab`. There is no push server, so with the app closed a notification can be 15 minutes late, or more when Android defers the job.
+
 **Auth**: Microsoft device code OAuth flow via `AuthManager`. Uses a public client ID (no client secret). Tokens cached in-memory by scope with 60s expiry buffer, refresh token persisted in SharedPreferences.
 
 **Demo mode**: `authManager.mockLogin()` sets a sentinel refresh token (`"mock_refresh_token"`). `TeamsApiClient` checks `isDemoMode` at the top of every public API method and routes to `MockRepository` for demo data. Check `authViewModel.isDemoMode` to branch UI behavior.
@@ -58,6 +60,7 @@ MVVM with Jetpack Compose. Single-activity app (`MainActivity`) → `SquadsApp()
 - **Loading**: `LatestLoad` runs one load at a time per list (a newer load cancels the older one, and only the latest clears the loading flag). Lists keep their header while loading and show `ListSkeleton` under it; `KeepAtTopOnPrepend` keeps a list at the top when rows arrive above.
 - **Chat history**: older pages follow the chat service's `_metadata.backwardLink`, rebuilt on our own chat service address (`ChatHistory.kt`). Infinite scrolling and in-chat search share one paging state per chat, behind a lock, in `ChatsViewModel`. Search stops at 600 messages; scrolling has no cap.
 - **Search**: the Search tab matches chat titles, message text (Teams search service) and mail (Graph `$search`). Tapping a result opens it in its own tab with `Navigator.openFromSearch`, and Back returns to Search. Chats and channels share the in-page search field (`InPageSearch.kt`); matches scroll to the centre with `animateScrollToCenter`.
+- **Notifications**: only chats notify, never channels (`isChannelThread`), and never the chat that is on screen (`ChatsViewModel.onChatShown`/`onChatHidden`, `MainActivity.onStart`/`onStop`). A message's position is its id, which Teams sets to the arrival time in milliseconds (`messagePosition`). Trouter sends edits and reactions as `MessageUpdated`, which never notify. A notification goes away when its chat is opened, or when the chat list says the chat is read. The switch in Settings survives a sign-out; the saved positions do not.
 - **Mail**: `MailApi` handles folders, messages, and detail (with inline CID attachment resolution). `MailScreen` has folder chips (`FilterChip` in `LazyRow`), mail list, and `MailDetailScreen` with a WebView for rich HTML rendering (dark mode aware, auth token injection for inline images). `MailViewModel` tracks `currentFolderId`; Room observes by folder via `flatMapLatest`.
 - **Teams threads**: `ChannelMessage` has `subject` and `replies: List<ChannelMessage>` (computed `replyCount`). `TeamsScreen` shows thread subjects and expandable reply sections with `AnimatedVisibility`.
 
@@ -67,5 +70,5 @@ MVVM with Jetpack Compose. Single-activity app (`MainActivity`) → `SquadsApp()
 
 ## Testing
 
-- **Unit tests** (JUnit 6): `HtmlParserTest`, `JsonExtensionsTest`, `PresenceAvailabilityTest`, `TimeExtensionsTest` in `app/src/test/`. Run with `just test`.
+- **Unit tests** (JUnit 6): `HtmlParserTest`, `JsonExtensionsTest`, `PresenceAvailabilityTest`, `TimeExtensionsTest`, `NewMessagesTest` and others in `app/src/test/`. Run with `just test`.
 - **UI tests** (Maestro): flows in `.maestro/` covering demo login, tab navigation, chat open, search, teams/channels, thread replies, mail, profile/logout. Run with `just maestro`.
